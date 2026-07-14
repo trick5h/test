@@ -38,7 +38,7 @@ Vite 已設定 proxy，`/api` 與 `/socket.io` 會自動轉到 :3001。
 | 路徑 | 用途 |
 |---|---|
 | `http://localhost:5173/m` | 手機端（QR Code 指向這裡） |
-| `http://localhost:5173/pay?tier=deploy` | 繳費說明頁（Mobile 會自動打開） |
+| `http://localhost:5173/pay?tier=deploy` | 繳費說明頁（Mobile 會自動打開；支援 `?tier=custom&price=N`） |
 | `http://localhost:5173/screen` | 現場大螢幕投影 |
 | `http://localhost:5173/admin` | 主控台（一鍵 Reset） |
 
@@ -54,9 +54,8 @@ Vite 已設定 proxy，`/api` 與 `/socket.io` 會自動轉到 :3001。
 放進 `client/public/` 底下：
 
 - `twqr.png` — 你的 TWQR / LINE Pay 收款碼（沒有會顯示 placeholder）
-- `sfx/bugfix.mp3` — 小碎紙音
-- `sfx/merge.mp3` — 合體音效
-- `sfx/deploy.mp3` — 火箭升空音
+- `sfx/bugfix.mp3` / `coffee.mp3` / `merge.mp3` / `deploy.mp3` / `hotfix.mp3` / `lead.mp3`
+- `sfx/legendary.mp3` / `mythic.mp3` — 隱藏等級用（Custom 金額超過門檻觸發）
 
 音效可以到 [freesound.org](https://freesound.org) 免費下載。
 
@@ -80,4 +79,4 @@ npx vercel --prod
 
 ## Admin Token
 
-預設是 `reset-me-please`，正式部署請設環境變數 `ADMIN_TOKEN=<自訂>`。
+預設是 `admin`（在 [server/index.js](server/index.js) 內），正式部署務必設環境變數 `ADMIN_TOKEN=<自訂>`。
