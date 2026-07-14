@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import http from 'http';
 import { Server } from 'socket.io';
+import { PUBLIC_TIERS, HIDDEN_TIERS, resolveEffectTier, tierByKey } from '../tiers.config.js';
 
 const PORT = process.env.PORT || 3001;
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || 'admin';
@@ -13,32 +14,8 @@ app.use(express.json());
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*' } });
 
-const TIERS = {
-  bugfix: { label: '🪲 Bug Fix Pack',           emoji: '🪲', price: 200  },
-  coffee: { label: '☕ Coffee Refill',           emoji: '☕', price: 500  },
-  merge:  { label: '🔀 Merge Request Approved', emoji: '🔀', price: 1000 },
-  deploy: { label: '🚀 Production Deployment',  emoji: '🚀', price: 2000 },
-  hotfix: { label: '🏆 Hotfix Hero',            emoji: '🏆', price: 3500 },
-  lead:   { label: '👑 Tech Lead Sponsor',      emoji: '👑', price: 6000 },
-};
-
-const HIDDEN_TIERS = {
-  legendary: { label: '🐉 Kernel Panic Legendary', emoji: '🐉', threshold: 6000 },
-  mythic:    { label: '🦄 Root Access Mythic',     emoji: '🦄', threshold: 9999 },
-};
-
-// 依價格決定 effectTier（金流誠實制，但特效等級由 server 權威決定）
-function resolveEffectTier(price) {
-  if (price > HIDDEN_TIERS.mythic.threshold)    return 'mythic';
-  if (price > HIDDEN_TIERS.legendary.threshold) return 'legendary';
-  const ordered = ['bugfix', 'coffee', 'merge', 'deploy', 'hotfix', 'lead'];
-  for (const k of ordered) if (price <= TIERS[k].price) return k;
-  return 'lead';
-}
-
-function tierMeta(effectTier) {
-  return TIERS[effectTier] || HIDDEN_TIERS[effectTier];
-}
+// PUBLIC_TIERS 是陣列；轉成 key→tier 的 map 方便查找
+const TIERS = Object.fromEntries(PUBLIC_TIERS.map(t => [t.key, t]));
 
 const state = {
   tips: [],       // { id, name, message, tier, tierLabel, price, ts, source }
@@ -151,7 +128,7 @@ function buildTip({ name, message, tier, price, source }) {
   const isCustom = tier === undefined || tier === 'custom';
   const finalPrice = isCustom ? price : TIERS[tier].price;
   const effectTier = resolveEffectTier(finalPrice);
-  const meta = tierMeta(effectTier);
+  const meta = tierByKey(effectTier);
   const isHidden = effectTier === 'legendary' || effectTier === 'mythic';
   return {
     id: now + '_' + Math.random().toString(36).slice(2, 6),

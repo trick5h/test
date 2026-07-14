@@ -10,5 +10,6 @@ export default defineConfig({
       '/api': 'http://localhost:3001',
       '/socket.io': { target: 'http://localhost:3001', ws: true },
     },
+    fs: { allow: ['..'] }, // 允許 import repo 根的 tiers.config.js
   },
 });

@@ -2,28 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { socket } from '../socket.js';
 import { apiUrl } from '../api.js';
+import { PUBLIC_TIERS, HIDDEN_TIERS, tierByKey } from '../../../tiers.config.js';
 
 const TAGS = ['[HEAD]', '[main]', '[feat/tip]', '[hotfix]', '[release]'];
-const FALLBACK_EMOJI = { bugfix: '🪲', coffee: '☕', merge: '🔀', deploy: '🚀', hotfix: '🏆', lead: '👑', legendary: '🐉', mythic: '🦄' };
 
-// 每個 tier 的「中文名詞」（顯示用：XXX 給了 $N 的 ○○！）
-const TIER_NOUN = {
-  bugfix: '小蟲', coffee: '咖啡', merge: '合併', deploy: '火箭',
-  hotfix: '獎盃', lead: '皇冠', legendary: '神龍', mythic: '獨角獸',
-};
-
-// preHold: 特效開始前，只顯示大字的毫秒
-// bursts: confetti 觸發次數（越少越省效能）；burstInterval: 每次間隔
-const TIER_FX = {
-  bugfix:  { emojis: ['🪲', '🐛', '🔧'],           count: 30,  size: [32, 52], confetti: 60,  colors: ['#238636', '#8b949e'],                                       preHold: 0,    hold: 5500,  bursts: 1,  burstInterval: 0 },
-  coffee:  { emojis: ['☕', '🫘', '📖'],           count: 40,  size: [36, 56], confetti: 90,  colors: ['#8b6f47', '#d29922', '#c9d1d9'],                              preHold: 0,    hold: 6000,  bursts: 1,  burstInterval: 0 },
-  merge:   { emojis: ['🔀', '✅', '🎉', '🪲'],     count: 55,  size: [40, 68], confetti: 140, colors: ['#238636', '#d29922', '#a371f7'],                              preHold: 400,  hold: 7000,  bursts: 2,  burstInterval: 400 },
-  deploy:  { emojis: ['🚀', '🎉', '💥', '⭐', '🔥'], count: 80,  size: [48, 80], confetti: 200, colors: ['#238636', '#d29922', '#f85149', '#a371f7', '#58a6ff'],       preHold: 1000, hold: 8800,  bursts: 4,  burstInterval: 500 },
-  hotfix:  { emojis: ['🏆', '⚡', '🔥', '💎', '⭐'], count: 95,  size: [50, 84], confetti: 240, colors: ['#f85149', '#d29922', '#ffd700', '#58a6ff'],                  preHold: 1200, hold: 9500,  bursts: 5,  burstInterval: 480 },
-  lead:    { emojis: ['👑', '💎', '⭐', '🎖', '🥂'], count: 110, size: [54, 88], confetti: 280, colors: ['#ffd700', '#d29922', '#a371f7', '#f0a3ff'],                  preHold: 1400, hold: 10200, bursts: 6,  burstInterval: 480, midShot: true },
-  legendary:{ emojis: ['🐉', '🔥', '💀', '⚔️', '🌪', '⚡', '💥'],       count: 130, size: [56, 96],  confetti: 340, colors: ['#8b00ff', '#ff00aa', '#ffd700', '#ff6600'],                                     preHold: 1600, hold: 11800, bursts: 8,  burstInterval: 500, midShot: true, screenFx: 'legendary' },
-  mythic:  { emojis: ['🦄', '🌈', '✨', '💫', '🎆', '🔮', '⭐', '🌟'],   count: 170, size: [60, 100], confetti: 440, colors: ['#ff0080','#ff8c00','#ffd700','#00ff88','#00d4ff','#a371f7','#f0a3ff'],           preHold: 1800, hold: 13500, bursts: 10, burstInterval: 550, midShot: true, topShot: true, screenFx: 'mythic' },
-};
+// 從單一 config 派生大螢幕用的三張查表
+const ALL_TIERS = [...PUBLIC_TIERS, ...Object.values(HIDDEN_TIERS)];
+const FALLBACK_EMOJI = Object.fromEntries(ALL_TIERS.map(t => [t.key, t.emoji]));
+const TIER_NOUN      = Object.fromEntries(ALL_TIERS.map(t => [t.key, t.noun]));
+const TIER_FX        = Object.fromEntries(ALL_TIERS.map(t => [t.key, t.fx]));
 
 const DEFAULT_HOLD = 7500;
 const MAX_PARTICLES = 320;
