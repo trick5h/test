@@ -357,7 +357,7 @@ export default function Screen() {
             <div className="effect-name">
               <div className="headline">
                 <span className="n">{effect.name}</span>
-                <span className="verb"> 給了 </span>
+                <span className="verb"> 送出了 </span>
                 <span className="price">${effect.price.toLocaleString()}</span>
                 <span className="verb"> 的 </span>
                 <span className="noun">{TIER_NOUN[effect.effectTier || effect.tier] || '小蟲'}</span>
