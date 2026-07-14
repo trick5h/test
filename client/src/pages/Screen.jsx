@@ -5,20 +5,27 @@ import { socket } from '../socket.js';
 const TAGS = ['[HEAD]', '[main]', '[feat/tip]', '[hotfix]', '[release]'];
 const FALLBACK_EMOJI = { bugfix: '🪲', coffee: '☕', merge: '🔀', deploy: '🚀', hotfix: '🏆', lead: '👑', legendary: '🐉', mythic: '🦄' };
 
-// preHold: 特效開始前，只顯示大字的秒數（毫秒）
-const TIER_FX = {
-  bugfix:  { emojis: ['🪲', '🐛', '🔧'],           count: 30,  size: [32, 52], confetti: 60,  colors: ['#238636', '#8b949e'],                                       preHold: 0,    hold: 4500 },
-  coffee:  { emojis: ['☕', '🫘', '📖'],           count: 40,  size: [36, 56], confetti: 90,  colors: ['#8b6f47', '#d29922', '#c9d1d9'],                              preHold: 0,    hold: 5000 },
-  merge:   { emojis: ['🔀', '✅', '🎉', '🪲'],     count: 60,  size: [40, 68], confetti: 150, colors: ['#238636', '#d29922', '#a371f7'],                              preHold: 400,  hold: 6000 },
-  deploy:  { emojis: ['🚀', '🎉', '💥', '⭐', '🔥'], count: 90,  size: [48, 84], confetti: 220, colors: ['#238636', '#d29922', '#f85149', '#a371f7', '#58a6ff'],       preHold: 1000, hold: 7800 },
-  hotfix:  { emojis: ['🏆', '⚡', '🔥', '💎', '⭐'], count: 110, size: [50, 88], confetti: 260, colors: ['#f85149', '#d29922', '#ffd700', '#58a6ff'],                  preHold: 1200, hold: 8500 },
-  lead:    { emojis: ['👑', '💎', '⭐', '🎖', '🥂'], count: 130, size: [54, 92], confetti: 320, colors: ['#ffd700', '#d29922', '#a371f7', '#f0a3ff'],                  preHold: 1400, hold: 9200 },
-  legendary:{ emojis: ['🐉', '🔥', '💀', '⚔️', '🌪', '⚡', '💥'], count: 160, size: [56, 100], confetti: 420, colors: ['#8b00ff', '#ff00aa', '#ffd700', '#ff6600'], preHold: 1600, hold: 10800, screenFx: 'legendary' },
-  mythic:  { emojis: ['🦄', '🌈', '✨', '💫', '🎆', '🔮', '⭐', '🌟'], count: 220, size: [60, 110], confetti: 560, colors: ['#ff0080','#ff8c00','#ffd700','#00ff88','#00d4ff','#a371f7','#f0a3ff'], preHold: 1800, hold: 12500, screenFx: 'mythic' },
+// 每個 tier 的「中文名詞」（顯示用：XXX 給了 $N 的 ○○！）
+const TIER_NOUN = {
+  bugfix: '小蟲', coffee: '咖啡', merge: '合併', deploy: '火箭',
+  hotfix: '獎盃', lead: '皇冠', legendary: '神龍', mythic: '獨角獸',
 };
 
-const DEFAULT_HOLD = 6500;
-const MAX_PARTICLES = 400;   // 硬上限，效能保底
+// preHold: 特效開始前，只顯示大字的毫秒
+// bursts: confetti 觸發次數（越少越省效能）；burstInterval: 每次間隔
+const TIER_FX = {
+  bugfix:  { emojis: ['🪲', '🐛', '🔧'],           count: 30,  size: [32, 52], confetti: 60,  colors: ['#238636', '#8b949e'],                                       preHold: 0,    hold: 5500,  bursts: 1,  burstInterval: 0 },
+  coffee:  { emojis: ['☕', '🫘', '📖'],           count: 40,  size: [36, 56], confetti: 90,  colors: ['#8b6f47', '#d29922', '#c9d1d9'],                              preHold: 0,    hold: 6000,  bursts: 1,  burstInterval: 0 },
+  merge:   { emojis: ['🔀', '✅', '🎉', '🪲'],     count: 55,  size: [40, 68], confetti: 140, colors: ['#238636', '#d29922', '#a371f7'],                              preHold: 400,  hold: 7000,  bursts: 2,  burstInterval: 400 },
+  deploy:  { emojis: ['🚀', '🎉', '💥', '⭐', '🔥'], count: 80,  size: [48, 80], confetti: 200, colors: ['#238636', '#d29922', '#f85149', '#a371f7', '#58a6ff'],       preHold: 1000, hold: 8800,  bursts: 4,  burstInterval: 500 },
+  hotfix:  { emojis: ['🏆', '⚡', '🔥', '💎', '⭐'], count: 95,  size: [50, 84], confetti: 240, colors: ['#f85149', '#d29922', '#ffd700', '#58a6ff'],                  preHold: 1200, hold: 9500,  bursts: 5,  burstInterval: 480 },
+  lead:    { emojis: ['👑', '💎', '⭐', '🎖', '🥂'], count: 110, size: [54, 88], confetti: 280, colors: ['#ffd700', '#d29922', '#a371f7', '#f0a3ff'],                  preHold: 1400, hold: 10200, bursts: 6,  burstInterval: 480, midShot: true },
+  legendary:{ emojis: ['🐉', '🔥', '💀', '⚔️', '🌪', '⚡', '💥'],       count: 130, size: [56, 96],  confetti: 340, colors: ['#8b00ff', '#ff00aa', '#ffd700', '#ff6600'],                                     preHold: 1600, hold: 11800, bursts: 8,  burstInterval: 500, midShot: true, screenFx: 'legendary' },
+  mythic:  { emojis: ['🦄', '🌈', '✨', '💫', '🎆', '🔮', '⭐', '🌟'],   count: 170, size: [60, 100], confetti: 440, colors: ['#ff0080','#ff8c00','#ffd700','#00ff88','#00d4ff','#a371f7','#f0a3ff'],           preHold: 1800, hold: 13500, bursts: 10, burstInterval: 550, midShot: true, topShot: true, screenFx: 'mythic' },
+};
+
+const DEFAULT_HOLD = 7500;
+const MAX_PARTICLES = 320;
 
 export default function Screen() {
   const [messages, setMessages] = useState([]);
@@ -261,60 +268,53 @@ export default function Screen() {
   // ---- 主特效觸發 ----
   const fireEffect = (fxKey) => {
     const cfg = TIER_FX[fxKey] || TIER_FX.bugfix;
-    // 依 perfScale 動態調整 confetti 數量
-    const cn = (n) => Math.max(20, Math.round(n * perfScaleRef.current));
-    const shoot = () => {
+    // 每次 burst 分配到的 confetti 數量（減少總 call 次數，粒子數不縮水太多）
+    const perBurst = Math.max(30, Math.round(cfg.confetti / cfg.bursts));
+    const cn = (n) => Math.max(15, Math.round(n * perfScaleRef.current));
+
+    const shootOne = () => {
+      // 左右兩側禮炮（合併：一次 call 就給大量粒子，取代原本 4 個小 call）
       confetti({
-        particleCount: cn(cfg.confetti / 4),
-        angle: 60, spread: 55,
+        particleCount: cn(perBurst / 2),
+        angle: 60, spread: 60,
         origin: { x: 0.05, y: 0.9 },
         colors: cfg.colors,
-        startVelocity: 65, scalar: 1.1,
+        startVelocity: 68, scalar: 1.1,
+        disableForReducedMotion: true,
       });
       confetti({
-        particleCount: cn(cfg.confetti / 4),
-        angle: 120, spread: 55,
+        particleCount: cn(perBurst / 2),
+        angle: 120, spread: 60,
         origin: { x: 0.95, y: 0.9 },
         colors: cfg.colors,
-        startVelocity: 65, scalar: 1.1,
+        startVelocity: 68, scalar: 1.1,
+        disableForReducedMotion: true,
       });
+      if (cfg.midShot) {
+        confetti({
+          particleCount: cn(perBurst / 3),
+          spread: 200, origin: { x: 0.5, y: 0.45 },
+          colors: cfg.colors,
+          startVelocity: 40, scalar: 1.3,
+          shapes: fxKey === 'mythic' || fxKey === 'legendary' ? ['star', 'circle'] : ['circle'],
+          disableForReducedMotion: true,
+        });
+      }
+      if (cfg.topShot) {
+        confetti({
+          particleCount: cn(perBurst / 4),
+          angle: 270, spread: 120,
+          origin: { x: 0.5, y: 0.1 },
+          colors: cfg.colors,
+          startVelocity: 50,
+          disableForReducedMotion: true,
+        });
+      }
     };
 
-    if (fxKey === 'bugfix' || fxKey === 'coffee') {
-      shoot();
-    } else if (fxKey === 'merge') {
-      shoot(); setTimeout(shoot, 350);
-    } else if (fxKey === 'deploy') {
-      const end = Date.now() + 2800;
-      (function frame() { shoot(); if (Date.now() < end) setTimeout(frame, 220); })();
-    } else if (fxKey === 'hotfix') {
-      const end = Date.now() + 3500;
-      (function frame() { shoot(); if (Date.now() < end) setTimeout(frame, 220); })();
-    } else if (fxKey === 'lead') {
-      const end = Date.now() + 4500;
-      (function frame() {
-        shoot();
-        confetti({ particleCount: cn(80), spread: 160, origin: { x: 0.5, y: 0.5 }, colors: cfg.colors, startVelocity: 55, scalar: 1.3 });
-        if (Date.now() < end) setTimeout(frame, 260);
-      })();
-    } else if (fxKey === 'legendary') {
-      const end = Date.now() + 6000;
-      (function frame() {
-        shoot();
-        confetti({ particleCount: cn(60), angle: 90, spread: 360, origin: { x: 0.5, y: 0.4 }, colors: cfg.colors, startVelocity: 50, scalar: 1.4, shapes: ['star', 'circle'] });
-        confetti({ particleCount: cn(40), angle: 45, spread: 120, origin: { x: 0.25, y: 0.5 }, colors: cfg.colors, startVelocity: 60 });
-        confetti({ particleCount: cn(40), angle: 135, spread: 120, origin: { x: 0.75, y: 0.5 }, colors: cfg.colors, startVelocity: 60 });
-        if (Date.now() < end) setTimeout(frame, 200);
-      })();
-    } else if (fxKey === 'mythic') {
-      const end = Date.now() + 8000;
-      (function frame() {
-        shoot();
-        confetti({ particleCount: cn(100), angle: 90, spread: 360, origin: { x: 0.5, y: 0.5 }, colors: cfg.colors, startVelocity: 55, scalar: 1.5, shapes: ['star', 'circle'] });
-        confetti({ particleCount: cn(60), angle: 270, spread: 100, origin: { x: 0.2, y: 0.1 }, colors: cfg.colors, startVelocity: 45 });
-        confetti({ particleCount: cn(60), angle: 270, spread: 100, origin: { x: 0.8, y: 0.1 }, colors: cfg.colors, startVelocity: 45 });
-        if (Date.now() < end) setTimeout(frame, 160);
-      })();
+    // 均勻分佈 bursts 次觸發
+    for (let i = 0; i < cfg.bursts; i++) {
+      setTimeout(shootOne, i * cfg.burstInterval);
     }
 
     spawnEmojis(fxKey);
@@ -367,9 +367,15 @@ export default function Screen() {
         {effect && (
           <div className={`effect-hold ${preHoldActive ? 'pre-hold' : ''}`}>
             <div className="effect-name">
-              <div className="n">{effect.name}</div>
-              <div className="m">{effect.message || `+ ${effect.tierLabel}`}</div>
-              <div className="tierlabel">{effect.tierLabel} — NT$ {effect.price.toLocaleString()}</div>
+              <div className="headline">
+                <span className="n">{effect.name}</span>
+                <span className="verb"> 給了 </span>
+                <span className="price">${effect.price.toLocaleString()}</span>
+                <span className="verb"> 的 </span>
+                <span className="noun">{TIER_NOUN[effect.effectTier || effect.tier] || '小蟲'}</span>
+                <span className="bang">！</span>
+              </div>
+              {effect.message && <div className="m">{effect.message}</div>}
             </div>
           </div>
         )}

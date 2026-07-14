@@ -280,24 +280,33 @@ input, textarea { font-family: inherit; }
   animation: fadein 0.5s ease-out;
   text-shadow: 0 4px 20px rgba(0,0,0,0.7);
 }
-.effect-name .n { color: var(--accent); font-weight: 700; font-size: 72px; transition: font-size 0.4s ease-out, text-shadow 0.4s; }
-.effect-name .m { color: white; font-size: 44px; margin-top: 14px; transition: font-size 0.4s ease-out; }
-.effect-name .tierlabel { color: var(--warn); font-size: 24px; margin-top: 18px; }
+.effect-name .headline {
+  font-size: 68px;
+  font-weight: 700;
+  line-height: 1.25;
+  transition: font-size 0.4s ease-out;
+}
+.effect-name .headline .n     { color: var(--accent); }
+.effect-name .headline .verb  { color: var(--text); font-weight: 500; }
+.effect-name .headline .price { color: var(--warn); font-weight: 800; }
+.effect-name .headline .noun  { color: #f0a3ff; font-weight: 800; }
+.effect-name .headline .bang  { color: var(--warn); }
+.effect-name .m { color: white; font-size: 40px; margin-top: 20px; transition: font-size 0.4s ease-out; opacity: 0.95; }
 @keyframes fadein { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
 
 /* Pre-hold：文字先大先亮，特效還沒開始 */
 .effect-hold.pre-hold .effect-name {
   animation: pre-hold-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.effect-hold.pre-hold .effect-name .n {
-  font-size: 108px;
-  text-shadow: 0 0 30px rgba(35,134,54,0.9),
-               0 0 60px rgba(35,134,54,0.5),
+.effect-hold.pre-hold .effect-name .headline {
+  font-size: 96px;
+  text-shadow: 0 0 30px rgba(35,134,54,0.7),
+               0 0 60px rgba(35,134,54,0.35),
                0 4px 24px rgba(0,0,0,0.8);
-  animation: n-pulse 0.8s ease-in-out infinite alternate;
+  animation: n-pulse 0.9s ease-in-out infinite alternate;
 }
 .effect-hold.pre-hold .effect-name .m {
-  font-size: 60px;
+  font-size: 52px;
 }
 @keyframes pre-hold-in {
   0%   { opacity: 0; transform: scale(0.4); }
@@ -305,50 +314,48 @@ input, textarea { font-family: inherit; }
 }
 @keyframes n-pulse {
   0%   { transform: scale(1); }
-  100% { transform: scale(1.04); }
+  100% { transform: scale(1.03); }
 }
 
-/* 隱藏等級：全螢幕特效 */
-.screen-fx-legendary { animation: legendary-shake 0.15s ease-in-out infinite; }
-.screen-fx-mythic    { animation: mythic-shake 0.1s ease-in-out infinite; }
-@keyframes legendary-shake {
-  0%, 100% { transform: translate(0, 0); }
-  25%      { transform: translate(-3px, 2px); }
-  50%      { transform: translate(2px, -2px); }
-  75%      { transform: translate(-2px, -1px); }
+/* 隱藏等級：只抖動大字塊，不動整個 screen（避免 canvas/marquee 一起 recomposite） */
+.screen-fx-legendary .effect-hold { animation: fx-shake-s 0.18s ease-in-out infinite; }
+.screen-fx-mythic .effect-hold    { animation: fx-shake-l 0.14s ease-in-out infinite; }
+@keyframes fx-shake-s {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25%      { transform: translate3d(-3px, 2px, 0); }
+  50%      { transform: translate3d(2px, -2px, 0); }
+  75%      { transform: translate3d(-2px, -1px, 0); }
 }
-@keyframes mythic-shake {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  25%      { transform: translate(-4px, 3px) scale(1.003); }
-  50%      { transform: translate(3px, -3px) scale(0.998); }
-  75%      { transform: translate(-3px, -2px) scale(1.002); }
+@keyframes fx-shake-l {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25%      { transform: translate3d(-5px, 4px, 0); }
+  50%      { transform: translate3d(4px, -4px, 0); }
+  75%      { transform: translate3d(-4px, -3px, 0); }
 }
 
+/* 全螢幕光暈：純 opacity 動畫，走 GPU compositor，不重繪像素 */
 .fx-overlay {
   position: fixed; inset: 0;
   pointer-events: none;
   z-index: 15;
-  mix-blend-mode: screen;
+  will-change: opacity;
   animation: fx-flash 0.6s ease-in-out infinite;
 }
 @keyframes fx-flash {
-  0%, 100% { opacity: 0.35; }
-  50%      { opacity: 0.7; }
+  0%, 100% { opacity: 0.4; }
+  50%      { opacity: 0.75; }
 }
 .fx-legendary {
-  background: radial-gradient(ellipse at center, rgba(139,0,255,0.45) 0%, rgba(255,0,170,0.25) 45%, transparent 75%);
+  background: radial-gradient(ellipse at center, rgba(139,0,255,0.55) 0%, rgba(255,0,170,0.3) 45%, transparent 75%);
 }
 .fx-mythic {
   background:
-    radial-gradient(ellipse at 20% 30%, rgba(255,0,128,0.4) 0%, transparent 55%),
-    radial-gradient(ellipse at 80% 60%, rgba(0,212,255,0.4)  0%, transparent 55%),
-    radial-gradient(ellipse at 50% 80%, rgba(255,215,0,0.35) 0%, transparent 55%),
-    radial-gradient(ellipse at center,   rgba(163,113,247,0.3) 0%, transparent 70%);
-  animation: fx-flash 0.4s ease-in-out infinite, mythic-hue 3s linear infinite;
-}
-@keyframes mythic-hue {
-  0%   { filter: hue-rotate(0deg); }
-  100% { filter: hue-rotate(360deg); }
+    radial-gradient(circle at 20% 30%, rgba(255,0,128,0.42) 0%, transparent 45%),
+    radial-gradient(circle at 80% 60%, rgba(0,212,255,0.42) 0%, transparent 45%),
+    radial-gradient(circle at 50% 80%, rgba(255,215,0,0.38) 0%, transparent 45%),
+    radial-gradient(circle at 60% 20%, rgba(0,255,136,0.35) 0%, transparent 45%),
+    radial-gradient(circle at 30% 70%, rgba(163,113,247,0.35) 0%, transparent 45%);
+  animation: fx-flash 0.5s ease-in-out infinite;
 }
 
 .fx-banner {
@@ -376,13 +383,9 @@ input, textarea { font-family: inherit; }
 .fx-banner-mythic {
   color: white;
   background: linear-gradient(135deg, #ff0080, #ff8c00, #ffd700, #00ff88, #00d4ff, #a371f7);
-  background-size: 300% 300%;
   border: 3px solid white;
   text-shadow: 0 0 20px white, 0 2px 4px rgba(0,0,0,0.7);
   box-shadow: 0 0 50px rgba(255,255,255,0.7), 0 0 100px rgba(163,113,247,0.7);
-  animation: banner-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1),
-             banner-pulse 1.2s ease-in-out infinite alternate 0.6s,
-             mythic-slide 2.5s ease-in-out infinite;
 }
 @keyframes banner-pop {
   0%   { transform: translateX(-50%) scale(0.3); opacity: 0; }
@@ -391,10 +394,6 @@ input, textarea { font-family: inherit; }
 @keyframes banner-pulse {
   0%   { transform: translateX(-50%) scale(1); }
   100% { transform: translateX(-50%) scale(1.08); }
-}
-@keyframes mythic-slide {
-  0%, 100% { background-position: 0% 50%; }
-  50%      { background-position: 100% 50%; }
 }
 
 /* 粒子畫布：滿版、不擋點擊 */

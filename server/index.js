@@ -23,8 +23,8 @@ const TIERS = {
 };
 
 const HIDDEN_TIERS = {
-  legendary: { label: '🐉 Kernel Panic Legendary', emoji: '🐉', threshold: 6000  },
-  mythic:    { label: '🦄 Root Access Mythic',     emoji: '🦄', threshold: 10000 },
+  legendary: { label: '🐉 Kernel Panic Legendary', emoji: '🐉', threshold: 6000 },
+  mythic:    { label: '🦄 Root Access Mythic',     emoji: '🦄', threshold: 9999 },
 };
 
 // 依價格決定 effectTier（金流誠實制，但特效等級由 server 權威決定）
