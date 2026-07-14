@@ -20,7 +20,7 @@ export default function Mobile() {
 
   const displayPrice = isCustom ? (customValid ? customNum : 0) : tierByKey(tierKey).price;
   const displayCta = isCustom
-    ? (customValid ? `${previewMeta.emoji} FIRE NT$ ${customNum.toLocaleString()}` : '🚀 FIRE')
+    ? (customValid ? `${previewMeta.emoji} 發射 $${customNum.toLocaleString()}` : '🚀 發射')
     : tierByKey(tierKey).cta;
 
   const formLocked = step !== 'form';
@@ -92,7 +92,7 @@ export default function Mobile() {
       <div className={`form-region ${formLocked ? 'locked' : ''}`}>
         <div className="m-card">
           <div className="m-label">
-            &gt; developer.name <span className="required">(*必填)</span>
+            &gt; 姓名 <span className="required">(*必填)</span>
           </div>
           <input
             className="m-input"
@@ -105,7 +105,7 @@ export default function Mobile() {
         </div>
 
         <div className="m-card">
-          <div className="m-label">&gt; commit -m <span className="optional">(選填)</span></div>
+          <div className="m-label">&gt; 訊息 <span className="optional">(選填)</span></div>
           <input
             className="m-input"
             value={message}
@@ -117,58 +117,60 @@ export default function Mobile() {
         </div>
 
         <div className="m-card">
-          <div className="m-label">&gt; select tier:</div>
-          {TIERS.map(t => (
-            <div
-              key={t.key}
-              className={`tier ${tierKey === t.key ? 'selected' : ''}`}
-              onClick={() => !formLocked && setTierKey(t.key)}
-            >
-              <span>{t.label}</span>
-              <span className="price">NT$ {t.price.toLocaleString()}</span>
-            </div>
-          ))}
-
-          <div
-            className={`tier tier-custom ${isCustom ? 'selected' : ''}`}
-            onClick={() => !formLocked && setTierKey('custom')}
-          >
-            <span>✍️ Custom Amount</span>
-            <span className="price">自訂</span>
-          </div>
-
-          {isCustom && (
-            <div className="custom-input-wrap">
-              <div className="m-label" style={{ marginTop: 8 }}>
-                &gt; enter NT$ amount (無上下限)
+          <div className="m-label">&gt; 選擇贊助方案 <span className="optional">(可上下滑動)</span></div>
+          <div className="tier-scroll">
+            {TIERS.map(t => (
+              <div
+                key={t.key}
+                className={`tier ${tierKey === t.key ? 'selected' : ''}`}
+                onClick={() => !formLocked && setTierKey(t.key)}
+              >
+                <span className="tier-label">{t.label}</span>
+                <span className="price">${t.price.toLocaleString()}</span>
               </div>
-              <input
-                className="m-input"
-                type="number"
-                min="1"
-                step="1"
-                value={customPrice}
-                onChange={e => setCustomPrice(e.target.value)}
-                placeholder="例如：8888"
-                disabled={formLocked}
-                inputMode="numeric"
-              />
-              {customValid && !hiddenHint && (
-                <div className="m-hint" style={{ textAlign: 'left', marginTop: 6 }}>
-                  # 特效：{previewMeta.label}
-                </div>
-              )}
-              {hiddenHint && (
-                <div className={`hidden-hint ${hiddenHint.cls}`}>{hiddenHint.text}</div>
-              )}
+            ))}
+
+            <div
+              className={`tier tier-custom ${isCustom ? 'selected' : ''}`}
+              onClick={() => !formLocked && setTierKey('custom')}
+            >
+              <span className="tier-label">✍️ 自訂金額</span>
+              <span className="price">自訂</span>
             </div>
-          )}
+
+            {isCustom && (
+              <div className="custom-input-wrap">
+                <div className="m-label" style={{ marginTop: 8 }}>
+                  &gt; 輸入金額 (無上下限)
+                </div>
+                <input
+                  className="m-input"
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={customPrice}
+                  onChange={e => setCustomPrice(e.target.value)}
+                  placeholder="例如：8888"
+                  disabled={formLocked}
+                  inputMode="numeric"
+                />
+                {customValid && !hiddenHint && (
+                  <div className="m-hint" style={{ textAlign: 'left', marginTop: 6 }}>
+                    # 特效：{previewMeta.label}
+                  </div>
+                )}
+                {hiddenHint && (
+                  <div className={`hidden-hint ${hiddenHint.cls}`}>{hiddenHint.text}</div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         {step === 'form' && (
           <>
-            <button className="btn btn-primary" onClick={openPay}>
-              git push --pay 👉
+            <button className="btn btn-primary" onClick={openPay} disabled={isCustom && !customValid}>
+              git push --pay {displayPrice > 0 ? displayPrice.toLocaleString() : ''} 👉
             </button>
             <div className="m-hint"># 開啟繳費分頁後，回到此頁繼續</div>
           </>
@@ -202,8 +204,8 @@ export default function Mobile() {
           <div className="fire-modal">
             <div className="fire-title">💸 付款完成？按下發射！</div>
             <div className="fire-sub">
-              {isCustom ? `${previewMeta.emoji} Custom` : tierByKey(tierKey).label}
-              {' — '}NT$ {displayPrice.toLocaleString()}
+              {isCustom ? `${previewMeta.emoji} 自訂金額` : tierByKey(tierKey).label}
+              {' — '}${displayPrice.toLocaleString()}
             </div>
             <button className="btn-fire-huge" onClick={fire} disabled={cooldown > 0}>
               {cooldown > 0 ? `# CI/CD pipeline running... ${cooldown}s` : displayCta}

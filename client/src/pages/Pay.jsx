@@ -69,9 +69,9 @@ export default function Pay() {
       </div>
 
       <div className="m-card" style={{ borderColor: 'var(--accent)' }}>
-        <div className="m-label">&gt; selected tier</div>
+        <div className="m-label">&gt; 目前選擇</div>
         <div style={{ fontSize: 18, marginTop: 4 }}>
-          {isCustom ? `${displayTier.emoji} Custom` : displayTier.label} — <span style={{ color: 'var(--warn)' }}>NT$ {displayPrice.toLocaleString()}</span>
+          {isCustom ? `${displayTier.emoji} 自訂金額` : displayTier.label} — <span style={{ color: 'var(--warn)' }}>${displayPrice.toLocaleString()}</span>
         </div>
       </div>
 
@@ -82,9 +82,9 @@ export default function Pay() {
             <div className="pay-section-title">街口支付</div>
             <a className="pay-jump-square" href={jkoAppLink}>打開 App</a>
           </div>
-          <div className="row"><span className="k">id</span><span className="v">{JKO.id}</span><CopyBtn text={JKO.id} k="jko-id" /></div>
+          <div className="row"><span className="k">account</span><span className="v">{JKO.id}</span><CopyBtn text={JKO.id} k="jko-id" /></div>
           <div className="row"><span className="k">name</span><span className="v">{JKO.name}</span><CopyBtn text={JKO.name} k="jko-name" /></div>
-          <div className="row"><span className="k">amount</span><span className="v" style={{ color: 'var(--warn)' }}>NT$ {displayPrice.toLocaleString()}</span><CopyBtn text={String(displayPrice)} k="jko-amount" /></div>
+          <div className="row"><span className="k">amount</span><span className="v" style={{ color: 'var(--warn)' }}>${displayPrice.toLocaleString()}</span><CopyBtn text={String(displayPrice)} k="jko-amount" /></div>
         </div>
       )}
 
@@ -96,7 +96,7 @@ export default function Pay() {
         <div className="row"><span className="k">bank</span><span className="v">{BANK.bank}</span><CopyBtn text={bankDigits} k="bank" /></div>
         <div className="row"><span className="k">account</span><span className="v">{BANK.account}</span><CopyBtn text={accountDigits} k="account" /></div>
         <div className="row"><span className="k">name</span><span className="v">{BANK.name}</span><CopyBtn text={BANK.name} k="name" /></div>
-        <div className="row"><span className="k">amount</span><span className="v" style={{ color: 'var(--warn)' }}>NT$ {displayPrice.toLocaleString()}</span><CopyBtn text={String(displayPrice)} k="bank-amount" /></div>
+        <div className="row"><span className="k">amount</span><span className="v" style={{ color: 'var(--warn)' }}>${displayPrice.toLocaleString()}</span><CopyBtn text={String(displayPrice)} k="bank-amount" /></div>
       </div>
 
       {/* ---------- TWQR（給第二台手機或桌機掃） ---------- */}
@@ -115,7 +115,10 @@ export default function Pay() {
         </div>
       </details>
 
-      <div className="pay-close"># 完成後請關閉此分頁 — 原頁面會出現發射按鈕</div>
+      <div className="pay-close-cta" onClick={() => window.close()}>
+        <div className="pay-close-title">⚠️ 完成轉帳後</div>
+        <div className="pay-close-body">請點這裡關閉本頁 → 回到剛才的頁面按下發射</div>
+      </div>
     </div>
   );
 }
