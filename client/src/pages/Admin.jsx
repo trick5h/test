@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { TIERS } from '../tiers.js';
 import { socket } from '../socket.js';
+import { apiUrl } from '../api.js';
 
 export default function Admin() {
   const [token, setToken] = useState(() => localStorage.getItem('ht_admin') || '');
@@ -23,7 +24,7 @@ export default function Admin() {
   const login = async () => {
     setChecking(true); setAuthErr('');
     try {
-      const r = await fetch('/api/admin/state', { headers: { 'x-admin-token': token } });
+      const r = await fetch(apiUrl('/api/admin/state'), { headers: { 'x-admin-token': token } });
       if (r.ok) {
         const data = await r.json();
         localStorage.setItem('ht_admin', token);
@@ -45,7 +46,7 @@ export default function Admin() {
 
   const refresh = useCallback(async () => {
     try {
-      const r = await fetch('/api/admin/state', { headers: { 'x-admin-token': token } });
+      const r = await fetch(apiUrl('/api/admin/state'), { headers: { 'x-admin-token': token } });
       if (r.ok) {
         const data = await r.json();
         setTips(data.tips || []);
@@ -80,7 +81,7 @@ export default function Admin() {
 
   const reset = async () => {
     if (!confirm('確定要清除大螢幕與所有紀錄？')) return;
-    const r = await fetch('/api/reset', { method: 'POST', headers: authedHeader });
+    const r = await fetch(apiUrl('/api/reset'), { method: 'POST', headers: authedHeader });
     flash(r.ok ? 'ok' : 'err', r.ok ? '✔ 已清除' : '✗ 失敗');
   };
 
@@ -92,7 +93,7 @@ export default function Admin() {
     if (manualTier === 'custom' && (!body.customPrice || body.customPrice <= 0)) {
       flash('err', '✗ 自訂金額需 > 0'); return;
     }
-    const r = await fetch('/api/admin/tip', {
+    const r = await fetch(apiUrl('/api/admin/tip'), {
       method: 'POST',
       headers: authedHeader,
       body: JSON.stringify(body),
@@ -107,7 +108,7 @@ export default function Admin() {
 
   const saveGoal = async () => {
     const n = parseInt(goalInput, 10) || 0;
-    const r = await fetch('/api/admin/goal', {
+    const r = await fetch(apiUrl('/api/admin/goal'), {
       method: 'POST',
       headers: authedHeader,
       body: JSON.stringify({ goal: n }),
@@ -116,7 +117,7 @@ export default function Admin() {
   };
 
   const downloadCsv = () => {
-    const url = `/api/admin/tips.csv?token=${encodeURIComponent(token)}`;
+    const url = apiUrl(`/api/admin/tips.csv?token=${encodeURIComponent(token)}`);
     window.open(url, '_blank');
   };
 

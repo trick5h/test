@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { TIERS, tierByKey, pickEffectTier, HIDDEN_TIERS } from '../tiers.js';
+import { apiUrl } from '../api.js';
 
 export default function Mobile() {
   const [name, setName] = useState(() => localStorage.getItem('ht_name') || '');
@@ -57,7 +58,7 @@ export default function Mobile() {
       const body = isCustom
         ? { name: name.trim(), message: message.trim(), tier: 'custom', customPrice: customNum }
         : { name: name.trim(), message: message.trim(), tier: tierKey };
-      const r = await fetch('/api/tip', {
+      const r = await fetch(apiUrl('/api/tip'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),

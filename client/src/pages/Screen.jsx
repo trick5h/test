@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { socket } from '../socket.js';
+import { apiUrl } from '../api.js';
 
 const TAGS = ['[HEAD]', '[main]', '[feat/tip]', '[hotfix]', '[release]'];
 const FALLBACK_EMOJI = { bugfix: '🪲', coffee: '☕', merge: '🔀', deploy: '🚀', hotfix: '🏆', lead: '👑', legendary: '🐉', mythic: '🦄' };
@@ -48,7 +49,7 @@ export default function Screen() {
     let cancelled = false;
     (async () => {
       try {
-        const r = await fetch('/api/state');
+        const r = await fetch(apiUrl('/api/state'));
         if (!r.ok || cancelled) return;
         const data = await r.json();
         const tips = data.tips || [];
