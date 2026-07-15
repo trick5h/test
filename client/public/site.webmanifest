@@ -1,7 +1,7 @@
 {
-  "name": "Honor-Tip",
-  "short_name": "Honor-Tip",
-  "description": "誠實制打賞系統",
+  "name": "抖內.exe v11.25",
+  "short_name": "抖內.exe",
+  "description": "unstable build · 0 抽成、0 手續費、100% 誠實制",
   "icons": [
     { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "/apple-touch-icon.svg", "sizes": "180x180", "type": "image/svg+xml" }
