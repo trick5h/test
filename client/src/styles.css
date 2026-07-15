@@ -369,6 +369,49 @@ input, textarea { font-family: inherit; }
 .stage {
   flex: 1; position: relative;
   display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.stage-video {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.85;
+}
+/* 特效播放中：黑色半透明蓋住影片，讓大字明顯 */
+.stage-dim {
+  position: absolute; inset: 0;
+  background: rgba(6, 1, 15, 0.72);
+  z-index: 1;
+  pointer-events: none;
+  animation: dim-fade 0.4s ease-out;
+}
+@keyframes dim-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+/* 讓 effect-hold 疊在 dim 之上 */
+.effect-hold { z-index: 2; }
+
+/* idle 訊息容器：撐滿並靠上，讓 LIVE 提示在畫面上方而非正中央 */
+.stage-idle-wrap {
+  position: absolute;
+  top: 3%;
+  left: 0; right: 0;
+  display: flex; justify-content: center;
+  z-index: 3;
+  pointer-events: none;
+}
+.stage-idle-top {
+  color: #e6f5ff;
+  font-size: 21px;
+  padding: 8px 14px;
+  background: rgba(6,1,15,0.6);
+  border: 1px solid rgba(0,255,179,0.35);
+  border-radius: 20px;
+  box-shadow: 0 0 16px rgba(0,255,179,0.22);
+  backdrop-filter: blur(6px);
 }
 .stage-idle { color: var(--muted); font-size: 24px; }
 .effect-hold {
@@ -390,20 +433,25 @@ input, textarea { font-family: inherit; }
   text-shadow: 0 4px 20px rgba(0,0,0,0.7);
 }
 .effect-name .headline {
-  font-size: 68px;
+  font-size: 60px;
   font-weight: 700;
   line-height: 1.25;
   transition: font-size 0.4s ease-out;
-  max-width: min(1400px, 92vw);
-  word-break: break-word;
-  overflow-wrap: anywhere;
+  max-width: min(1700px, 96vw);
+  overflow-wrap: break-word;
   margin: 0 auto;
+  text-wrap: balance;
 }
-/* headline 依名字長度自動縮字級 */
-.effect-name .headline.head-lg { font-size: 72px; }
-.effect-name .headline.head-md { font-size: 60px; }
-.effect-name .headline.head-sm { font-size: 48px; }
-.effect-name .headline.head-xs { font-size: 40px; }
+/* 每個 span 保持詞的完整（$1,000 不會被拆行、送出了 不會被拆） */
+.effect-name .headline > span { white-space: nowrap; display: inline-block; }
+/* 名字太長時允許自己換行 */
+.effect-name .headline .n { white-space: normal; overflow-wrap: anywhere; }
+
+/* headline 依名字長度自動縮字級（單行放得下） */
+.effect-name .headline.head-lg { font-size: 62px; }
+.effect-name .headline.head-md { font-size: 54px; }
+.effect-name .headline.head-sm { font-size: 44px; }
+.effect-name .headline.head-xs { font-size: 36px; }
 .effect-name .headline .n     { color: var(--accent); }
 .effect-name .headline .verb  { color: var(--text); font-weight: 500; }
 .effect-name .headline .price { color: var(--warn); font-weight: 800; }
@@ -437,10 +485,10 @@ input, textarea { font-family: inherit; }
                0 4px 24px rgba(0,0,0,0.8);
   animation: n-pulse 0.9s ease-in-out infinite alternate;
 }
-.effect-hold.pre-hold .effect-name .headline.head-lg { font-size: 108px; }
-.effect-hold.pre-hold .effect-name .headline.head-md { font-size: 88px; }
-.effect-hold.pre-hold .effect-name .headline.head-sm { font-size: 68px; }
-.effect-hold.pre-hold .effect-name .headline.head-xs { font-size: 56px; }
+.effect-hold.pre-hold .effect-name .headline.head-lg { font-size: 92px; }
+.effect-hold.pre-hold .effect-name .headline.head-md { font-size: 78px; }
+.effect-hold.pre-hold .effect-name .headline.head-sm { font-size: 62px; }
+.effect-hold.pre-hold .effect-name .headline.head-xs { font-size: 50px; }
 .effect-hold.pre-hold .effect-name .m.msg-lg { font-size: 56px; }
 .effect-hold.pre-hold .effect-name .m.msg-md { font-size: 46px; }
 .effect-hold.pre-hold .effect-name .m.msg-sm { font-size: 36px; }

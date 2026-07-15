@@ -4,10 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>抖內.exe · v11.25</title>
+    <!-- 桌機 & Android：SVG favicon -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.svg" />
+    <!-- iOS Safari 相容：直接內嵌 emoji SVG（iOS 對外部 SVG 有時失效，data URL 最穩） -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230d0620'/%3E%3Crect x='8' y='8' width='164' height='164' rx='34' fill='none' stroke='%2300ffb3' stroke-width='6'/%3E%3Ctext x='90' y='122' font-size='100' text-anchor='middle'%3E%F0%9F%9A%80%3C/text%3E%3C/svg%3E" />
+    <!-- iOS 分頁 pinned tab：單色 mask-icon -->
+    <link rel="mask-icon" href="/favicon.svg" color="#00ffb3" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#06010f" />
+    <meta name="apple-mobile-web-app-title" content="抖內.exe" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="description" content="抖內.exe v11.25 · unstable build · 0 抽成、0 手續費、100% 誠實制" />
   </head>
   <body>

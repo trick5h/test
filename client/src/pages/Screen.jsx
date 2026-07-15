@@ -386,11 +386,24 @@ export default function Screen() {
       </div>
 
       <div className="stage">
+        {/* 常駐循環影片背景（把 client/public/video.mp4 換成你的檔案） */}
+        <video
+          className="stage-video"
+          src="/video.mp4"
+          autoPlay
+          loop
+          muted
+          playsInline
+          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+        />
+        {/* 特效播放時，用黑幕蓋住影片讓文字明顯 */}
+        {effect && <div className="stage-dim" />}
+
         {!effect && (
-          <div className="stage-idle">
+          <div className="stage-idle-wrap">
             {audioUnlocked
-              ? <><span className="live-dot">LIVE</span>直播中 · 等待第一位贊助者...</>
-              : '👆 點一下畫面以啟用音效'}
+              ? <div className="stage-idle-top"><span className="live-dot">LIVE</span>直播中 · 等待下一位贊助者...</div>
+              : <div className="stage-idle">👆 點一下畫面以啟用音效</div>}
           </div>
         )}
         {effect && (() => {
@@ -420,16 +433,16 @@ export default function Screen() {
       {/* Canvas 粒子層 */}
       <canvas ref={canvasRef} className="particle-canvas" />
 
-      {goal > 0 && (
-        <div className="goal-bar">
-          <div className="goal-track">
-            <div className="goal-fill" style={{ width: goalPct + '%' }} />
-            <div className="goal-label">
-              NT$ {total.toLocaleString()} / NT$ {goal.toLocaleString()} ({goalPct.toFixed(1)}%)
-            </div>
+      <div className="goal-bar">
+        <div className="goal-track">
+          <div className="goal-fill" style={{ width: (goal > 0 ? goalPct : 0) + '%' }} />
+          <div className="goal-label">
+            {goal > 0
+              ? <>抖內進度 · ${total.toLocaleString()} / ${goal.toLocaleString()} ({goalPct.toFixed(1)}%)</>
+              : <>抖內累計 · ${total.toLocaleString()}（尚未設定目標）</>}
           </div>
         </div>
-      )}
+      </div>
 
       <div className="statusline">
         <span className="live-dot">LIVE</span>

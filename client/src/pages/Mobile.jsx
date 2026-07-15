@@ -10,6 +10,7 @@ export default function Mobile() {
   const [step, setStep] = useState('form');
   const [cooldown, setCooldown] = useState(0);
   const [status, setStatus] = useState(null);
+  const [firing, setFiring] = useState(false);
   const payWinRef = useRef(null);
 
   const isCustom = tierKey === 'custom';
@@ -53,7 +54,9 @@ export default function Mobile() {
   };
 
   const fire = async () => {
-    if (cooldown > 0) return;
+    if (cooldown > 0 || firing) return;
+    setFiring(true);
+    setStatus(null);
     try {
       const body = isCustom
         ? { name: name.trim(), message: message.trim(), tier: 'custom', customPrice: customNum }
@@ -63,9 +66,15 @@ export default function Mobile() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
-      if (r.status === 429) { setStatus({ type: 'err', text: '✗ 429 Too Many Requests — 慢點抖' }); return; }
-      if (!r.ok) { setStatus({ type: 'err', text: '✗ build failed — 請重試' }); return; }
-      setStatus({ type: 'ok', text: '✔ build succeeded — 特效已投影' });
+      // 只有明確 2xx 才視為成功
+      if (r.status === 429) { setStatus({ type: 'err', text: '✗ 太快了，請等 5 秒再試' }); return; }
+      if (!r.ok) { setStatus({ type: 'err', text: `✗ 送出失敗 (${r.status})，請重試` }); return; }
+      // 額外解析回傳確認 ok:true
+      const data = await r.json().catch(() => null);
+      if (!data || data.ok !== true) { setStatus({ type: 'err', text: '✗ 未收到伺服器確認，請重試' }); return; }
+
+      // 只在這裡切回 form 並開 cooldown
+      setStatus({ type: 'ok', text: '✔ 已送出！特效已投影到大螢幕' });
       setMessage('');
       setStep('form');
       setCooldown(5);
@@ -73,7 +82,9 @@ export default function Mobile() {
         setCooldown(c => (c <= 1 ? (clearInterval(iv), 0) : c - 1));
       }, 1000);
     } catch (e) {
-      setStatus({ type: 'err', text: '✗ network error' });
+      setStatus({ type: 'err', text: '✗ 網路錯誤，請重試（本次未扣除，畫面保持不變）' });
+    } finally {
+      setFiring(false);
     }
   };
 
@@ -207,8 +218,12 @@ export default function Mobile() {
               {isCustom ? `${previewMeta.emoji} 自訂金額` : tierByKey(tierKey).label}
               {' — '}${displayPrice.toLocaleString()}
             </div>
-            <button className="btn-fire-huge" onClick={fire} disabled={cooldown > 0}>
-              {cooldown > 0 ? `# CI/CD pipeline running... ${cooldown}s` : displayCta}
+            <button className="btn-fire-huge" onClick={fire} disabled={cooldown > 0 || firing}>
+              {firing
+                ? '⏳ 送出中… 請稍候'
+                : cooldown > 0
+                  ? `# CI/CD pipeline running... ${cooldown}s`
+                  : displayCta}
             </button>
             <div className="m-hint" style={{ marginTop: 14 }}>
               # 按下後大螢幕即時觸發特效
