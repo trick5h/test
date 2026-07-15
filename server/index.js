@@ -133,7 +133,7 @@ function buildTip({ name, message, tier, price, source }) {
   return {
     id: now + '_' + Math.random().toString(36).slice(2, 6),
     name: String(name).slice(0, 20),
-    message: String(message || '').slice(0, 60),
+    message: String(message || '').slice(0, 100),
     tier: isCustom ? 'custom' : tier,
     effectTier,
     emoji: meta.emoji,

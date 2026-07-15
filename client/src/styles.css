@@ -394,13 +394,37 @@ input, textarea { font-family: inherit; }
   font-weight: 700;
   line-height: 1.25;
   transition: font-size 0.4s ease-out;
+  max-width: min(1400px, 92vw);
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  margin: 0 auto;
 }
+/* headline 依名字長度自動縮字級 */
+.effect-name .headline.head-lg { font-size: 72px; }
+.effect-name .headline.head-md { font-size: 60px; }
+.effect-name .headline.head-sm { font-size: 48px; }
+.effect-name .headline.head-xs { font-size: 40px; }
 .effect-name .headline .n     { color: var(--accent); }
 .effect-name .headline .verb  { color: var(--text); font-weight: 500; }
 .effect-name .headline .price { color: var(--warn); font-weight: 800; }
 .effect-name .headline .noun  { color: #f0a3ff; font-weight: 800; }
 .effect-name .headline .bang  { color: var(--warn); }
-.effect-name .m { color: white; font-size: 40px; margin-top: 20px; transition: font-size 0.4s ease-out; opacity: 0.95; }
+.effect-name .m {
+  color: white;
+  font-size: 40px;
+  margin: 20px auto 0;
+  transition: font-size 0.4s ease-out;
+  opacity: 0.95;
+  max-width: min(1200px, 88vw);
+  line-height: 1.35;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.effect-name .m.msg-lg { font-size: 44px; }
+.effect-name .m.msg-md { font-size: 36px; }
+.effect-name .m.msg-sm { font-size: 28px; }
+.effect-name .m.msg-xs { font-size: 22px; line-height: 1.4; }
 @keyframes fadein { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
 
 /* Pre-hold：文字先大先亮，特效還沒開始 */
@@ -408,15 +432,19 @@ input, textarea { font-family: inherit; }
   animation: pre-hold-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .effect-hold.pre-hold .effect-name .headline {
-  font-size: 96px;
   text-shadow: 0 0 30px rgba(35,134,54,0.7),
                0 0 60px rgba(35,134,54,0.35),
                0 4px 24px rgba(0,0,0,0.8);
   animation: n-pulse 0.9s ease-in-out infinite alternate;
 }
-.effect-hold.pre-hold .effect-name .m {
-  font-size: 52px;
-}
+.effect-hold.pre-hold .effect-name .headline.head-lg { font-size: 108px; }
+.effect-hold.pre-hold .effect-name .headline.head-md { font-size: 88px; }
+.effect-hold.pre-hold .effect-name .headline.head-sm { font-size: 68px; }
+.effect-hold.pre-hold .effect-name .headline.head-xs { font-size: 56px; }
+.effect-hold.pre-hold .effect-name .m.msg-lg { font-size: 56px; }
+.effect-hold.pre-hold .effect-name .m.msg-md { font-size: 46px; }
+.effect-hold.pre-hold .effect-name .m.msg-sm { font-size: 36px; }
+.effect-hold.pre-hold .effect-name .m.msg-xs { font-size: 28px; }
 @keyframes pre-hold-in {
   0%   { opacity: 0; transform: scale(0.4); }
   100% { opacity: 1; transform: scale(1); }
@@ -475,9 +503,11 @@ input, textarea { font-family: inherit; }
   z-index: 25;
   padding: 12px 32px;
   border-radius: 12px;
-  font-size: 56px;
+  font-size: clamp(32px, 4.2vw, 56px);
   font-weight: 900;
   letter-spacing: 3px;
+  white-space: nowrap;
+  max-width: calc(100vw - 40px);
   pointer-events: none;
   animation: banner-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1),
              banner-pulse 1.2s ease-in-out infinite alternate 0.6s;
@@ -697,3 +727,114 @@ input, textarea { font-family: inherit; }
   font-size: 10px; padding: 2px 6px; border-radius: 4px;
   font-weight: 700;
 }
+
+/* ============================================================
+   CYBERPUNK-LIVE THEME (scoped to /screen only)
+   ------------------------------------------------------------
+   要 revert：刪掉整段（以及 Screen.jsx 中的文字/TAGS 變動）
+   Mobile / Admin / Pay 完全不受此段影響
+   ============================================================ */
+.screen {
+  --neon-cyan: #00ffb3;    /* 主色：霓虹綠青（偏綠端） */
+  --neon-pink: #c862ff;    /* 次色：霓虹紫（偏紫端） */
+  --neon-lime: #7fff00;    /* 點綴：亮綠 */
+  --live-red: #ff3860;
+  --accent: var(--neon-cyan);
+  --warn:   var(--neon-pink);
+  background: radial-gradient(ellipse at center, #10061c 0%, #06010f 100%);
+}
+
+/* 頂部 marquee：底線改成粉綠雙色霓虹發光 */
+.screen .marquee {
+  border-bottom: 1px solid rgba(0,255,179,0.35);
+  box-shadow: 0 6px 20px rgba(0,255,179,0.18),
+              inset 0 -1px 0 rgba(200,98,255,0.3);
+}
+.screen .marquee-track span { color: #e6f5ff; }
+.screen .marquee-track span .tag {
+  color: var(--neon-cyan);
+  text-shadow: 0 0 8px rgba(0,255,179,0.7);
+  font-weight: 700;
+}
+.screen .marquee-track span .who {
+  color: var(--neon-pink);
+  text-shadow: 0 0 6px rgba(200,98,255,0.6);
+}
+
+/* 中央大字：名字用青、金額用粉（其餘保留） */
+.screen .effect-name .headline .n     { color: var(--neon-cyan); text-shadow: 0 0 20px rgba(0,255,179,0.55); }
+.screen .effect-name .headline .price { color: var(--neon-pink); text-shadow: 0 0 20px rgba(200,98,255,0.55); }
+.screen .effect-name .headline .bang  { color: var(--neon-pink); }
+.screen .effect-hold.pre-hold .effect-name .headline {
+  text-shadow: 0 0 30px rgba(0,255,179,0.7),
+               0 0 60px rgba(0,255,179,0.35),
+               0 4px 24px rgba(0,0,0,0.8);
+}
+
+/* Statusline：頂線改霓虹粉、字色調 */
+.screen .statusline {
+  border-top: 1px solid rgba(200,98,255,0.4);
+  box-shadow: 0 -6px 20px rgba(200,98,255,0.15);
+  color: #a89bc9;
+  background: rgba(6,1,15,0.6);
+  gap: 20px;
+}
+.screen .statusline .total { color: var(--neon-cyan); text-shadow: 0 0 6px rgba(0,255,179,0.5); }
+
+/* LIVE 紅點脈動 */
+.live-dot {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: var(--live-red); font-weight: 800; letter-spacing: 1.5px;
+}
+.live-dot::before {
+  content: '';
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--live-red);
+  box-shadow: 0 0 10px var(--live-red), 0 0 20px rgba(255,56,96,0.6);
+  animation: live-blink 1s ease-in-out infinite;
+}
+@keyframes live-blink {
+  0%, 60% { opacity: 1; transform: scale(1); }
+  80%     { opacity: 0.3; transform: scale(0.85); }
+  100%    { opacity: 1; transform: scale(1); }
+}
+
+/* Goal bar：漸層改成 青 → 粉 */
+.screen .goal-fill {
+  background: linear-gradient(90deg, var(--neon-cyan) 0%, #48d4ff 50%, var(--neon-pink) 100%);
+  box-shadow: 0 0 20px rgba(0,255,179,0.5),
+              inset 0 0 12px rgba(200,98,255,0.35);
+}
+.screen .goal-track {
+  border-color: rgba(0,255,179,0.35);
+  background: rgba(6,1,15,0.5);
+}
+.screen .goal-bar { background: rgba(6,1,15,0.7); border-top-color: rgba(0,255,179,0.35); }
+
+/* Idle 提示文字 */
+.screen .stage-idle { color: #7d8bb8; }
+.screen .stage-idle .live-dot { margin-right: 8px; }
+
+/* 歷史按鈕 & 面板：青色 glow */
+.screen .history-toggle {
+  background: rgba(16,6,28,0.85);
+  border-color: rgba(0,255,179,0.4);
+  color: #e6f5ff;
+}
+.screen .history-toggle:hover {
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 18px rgba(0,255,179,0.5);
+}
+.screen .history-count {
+  background: var(--neon-cyan); color: #06010f;
+  text-shadow: none;
+}
+.screen .history-panel {
+  background: rgba(16,6,28,0.96);
+  border-color: rgba(0,255,179,0.5);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.7),
+              0 0 30px rgba(0,255,179,0.25);
+}
+.screen .history-head { color: var(--neon-cyan); border-bottom-color: rgba(0,255,179,0.25); }
+.screen .history-name { color: var(--neon-pink); }
+.screen .history-price { color: var(--neon-cyan); }

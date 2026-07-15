@@ -1,0 +1,13 @@
+{
+  "name": "Honor-Tip",
+  "short_name": "Honor-Tip",
+  "description": "誠實制打賞系統",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/apple-touch-icon.svg", "sizes": "180x180", "type": "image/svg+xml" }
+  ],
+  "theme_color": "#00ffb3",
+  "background_color": "#06010f",
+  "display": "standalone",
+  "start_url": "/m"
+}

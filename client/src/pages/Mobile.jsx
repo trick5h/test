@@ -111,7 +111,7 @@ export default function Mobile() {
             value={message}
             onChange={e => setMessage(e.target.value)}
             placeholder="例如： 恭喜升職"
-            maxLength={60}
+            maxLength={100}
             disabled={formLocked}
           />
         </div>

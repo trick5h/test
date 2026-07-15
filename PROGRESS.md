@@ -1,7 +1,28 @@
 # PROGRESS — Honor-Tip 開發進度
 
 > 讓使用者回來時知道目前狀態，也讓 Claude 中斷後可以續接。
-> 最後更新：2026-07-14 by Claude
+> 最後更新：2026-07-15 by Claude
+
+---
+
+## 🎨 目前 /screen 主題：Cyberpunk-Live（綠紫霓虹直播間）
+
+**主色**：霓虹綠青 `#00ffb3` + 霓虹紫 `#c862ff` + LIVE 紅 `#ff3860`
+**風格**：直播間熱鬧 + 賽博龐克霓虹光暈
+**範圍**：僅套用在 `/screen`（透過 `.screen { --accent, --warn ... }` scoped override），Mobile / Admin / Pay 完全不受影響
+
+### 若要 revert 到「GitHub Dark 綠橘終端機」原版
+
+只需兩步：
+1. **`client/src/styles.css`** — 刪除檔案尾端整段 `/* CYBERPUNK-LIVE THEME ... */` 到檔案結尾（約 90 行）
+2. **`client/src/pages/Screen.jsx`** — 恢復以下四處：
+   - `const TAGS` 陣列 → `['[HEAD]', '[main]', '[feat/tip]', '[hotfix]', '[release]']`
+   - marquee 空白文字 → `[ waiting for first commit... ]`
+   - `.stage-idle` 內文 → `$ tail -f tips.log ...`（純字串，移除 `<span className="live-dot">`）
+   - `.statusline` 內 4 個 span → `Total tips` / `Amount raised: NT$ ...` / `▶ / idle`（移除 LIVE dot、`已收/累計/排隊` 中文、`STANDBY`）
+   - history head → `# git log --oneline (N)`
+
+改動範圍：**單一 CSS 尾段 + Screen.jsx 4~5 個字串**，其餘所有邏輯（粒子、confetti、佇列、goal、audio、pre-hold）都沒動。
 
 ---
 

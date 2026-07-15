@@ -4,7 +4,7 @@ import { socket } from '../socket.js';
 import { apiUrl } from '../api.js';
 import { PUBLIC_TIERS, HIDDEN_TIERS, tierByKey } from '../../../tiers.config.js';
 
-const TAGS = ['[HEAD]', '[main]', '[feat/tip]', '[hotfix]', '[release]'];
+const TAGS = ['[打賞!]', '[抖內!]', '[LIVE]', '[💎VIP]', '[SUPER CHAT]'];
 
 // 從單一 config 派生大螢幕用的三張查表
 const ALL_TIERS = [...PUBLIC_TIERS, ...Object.values(HIDDEN_TIERS)];
@@ -14,6 +14,29 @@ const TIER_FX        = Object.fromEntries(ALL_TIERS.map(t => [t.key, t.fx]));
 
 const DEFAULT_HOLD = 7500;
 const MAX_PARTICLES = 320;
+
+// 混合模式：中央 Canvas 保留少量「彈跳主角」emoji，其餘丟給 canvas-confetti 當背景（單一 canvas、無彈跳但便宜）
+const CANVAS_EMOJI_RATIO = 0.3; // 30% 走自繪彈跳，70% 走 confetti shapes
+
+// shapeFromText 是重操作 — 依 (emoji, scalar) 快取，只做一次
+const emojiShapeCache = new Map();
+function getEmojiShape(emoji, scalar) {
+  const key = emoji + '|' + scalar;
+  let s = emojiShapeCache.get(key);
+  if (!s) {
+    // confetti.shapeFromText 在 v1.6+ 才有；舊版沒有就 fallback 到 undefined（不加 shape）
+    if (typeof confetti.shapeFromText === 'function') {
+      s = confetti.shapeFromText({ text: emoji, scalar });
+      emojiShapeCache.set(key, s);
+    } else {
+      s = null;
+    }
+  }
+  return s;
+}
+function getEmojiShapes(emojis, scalar) {
+  return emojis.map(e => getEmojiShape(e, scalar)).filter(Boolean);
+}
 
 export default function Screen() {
   const [messages, setMessages] = useState([]);
@@ -144,8 +167,8 @@ export default function Screen() {
       { x: w * 0.94, y: h * 0.9, angle: -Math.PI * 2 / 3 }
     ];
 
-    // 依 perfScale + MAX_PARTICLES 限制
-    const scaled = Math.floor(cfg.count * perfScaleRef.current);
+    // 混合模式：只留 CANVAS_EMOJI_RATIO 比例做彈跳；其餘由 fireEffect 交給 confetti shapes
+    const scaled = Math.floor(cfg.count * perfScaleRef.current * CANVAS_EMOJI_RATIO);
     const budget = Math.max(0, MAX_PARTICLES - emojiParticlesRef.current.length);
     const total = Math.min(scaled, budget);
     const perSide = Math.ceil(total / 2);
@@ -256,26 +279,40 @@ export default function Screen() {
   // ---- 主特效觸發 ----
   const fireEffect = (fxKey) => {
     const cfg = TIER_FX[fxKey] || TIER_FX.bugfix;
-    // 每次 burst 分配到的 confetti 數量（減少總 call 次數，粒子數不縮水太多）
     const perBurst = Math.max(30, Math.round(cfg.confetti / cfg.bursts));
     const cn = (n) => Math.max(15, Math.round(n * perfScaleRef.current));
 
+    // emoji 走 confetti shapes 的部分（跟自繪彈跳互補比例）
+    const emojiScalar = Math.max(1.5, cfg.size[1] / 24);
+    const emojiShapes = getEmojiShapes(cfg.emojis, emojiScalar);
+    const geomShapes = fxKey === 'mythic' || fxKey === 'legendary' ? ['star', 'circle'] : ['square', 'circle'];
+    // 側邊禮炮混合：一半 emoji、一半幾何形狀
+    const mixedShapes = emojiShapes.length ? [...emojiShapes, ...geomShapes] : geomShapes;
+
+    // 額外配給的 emoji-shape 粒子（承接舊 spawnEmojis 中被扣掉的 70%）
+    const emojiExtraTotal = Math.floor(cfg.count * perfScaleRef.current * (1 - CANVAS_EMOJI_RATIO));
+    const emojiExtraPerBurst = Math.max(0, Math.round(emojiExtraTotal / cfg.bursts));
+
     const shootOne = () => {
-      // 左右兩側禮炮（合併：一次 call 就給大量粒子，取代原本 4 個小 call）
+      // 左右兩側禮炮（混 emoji shapes 進去）
       confetti({
-        particleCount: cn(perBurst / 2),
-        angle: 60, spread: 60,
+        particleCount: cn(perBurst / 2) + Math.round(emojiExtraPerBurst / 2),
+        angle: 60, spread: 65,
         origin: { x: 0.05, y: 0.9 },
         colors: cfg.colors,
+        shapes: mixedShapes,
         startVelocity: 68, scalar: 1.1,
+        ticks: 240,
         disableForReducedMotion: true,
       });
       confetti({
-        particleCount: cn(perBurst / 2),
-        angle: 120, spread: 60,
+        particleCount: cn(perBurst / 2) + Math.round(emojiExtraPerBurst / 2),
+        angle: 120, spread: 65,
         origin: { x: 0.95, y: 0.9 },
         colors: cfg.colors,
+        shapes: mixedShapes,
         startVelocity: 68, scalar: 1.1,
+        ticks: 240,
         disableForReducedMotion: true,
       });
       if (cfg.midShot) {
@@ -284,7 +321,7 @@ export default function Screen() {
           spread: 200, origin: { x: 0.5, y: 0.45 },
           colors: cfg.colors,
           startVelocity: 40, scalar: 1.3,
-          shapes: fxKey === 'mythic' || fxKey === 'legendary' ? ['star', 'circle'] : ['circle'],
+          shapes: geomShapes,
           disableForReducedMotion: true,
         });
       }
@@ -294,17 +331,19 @@ export default function Screen() {
           angle: 270, spread: 120,
           origin: { x: 0.5, y: 0.1 },
           colors: cfg.colors,
+          shapes: emojiShapes.length ? emojiShapes : geomShapes,
+          scalar: 1.4,
           startVelocity: 50,
           disableForReducedMotion: true,
         });
       }
     };
 
-    // 均勻分佈 bursts 次觸發
     for (let i = 0; i < cfg.bursts; i++) {
       setTimeout(shootOne, i * cfg.burstInterval);
     }
 
+    // 仍呼叫 spawnEmojis — 由 CANVAS_EMOJI_RATIO 控制實際只噴 30% 的量做彈跳前景
     spawnEmojis(fxKey);
   };
 
@@ -321,7 +360,7 @@ export default function Screen() {
           <span className="who">{m.name}</span>: {m.message || '(no commit message)'} {m.emoji || FALLBACK_EMOJI[m.effectTier || m.tier] || '💾'}
         </span>
       ))
-    : <span style={{ color: 'var(--muted)' }}>[ waiting for first commit... ]</span>;
+    : <span style={{ color: 'var(--muted)' }}>[ 直播開場中 · 掃描 QR 加入抖內 ]</span>;
 
   const goalPct = goal > 0 ? Math.min(100, (total / goal) * 100) : 0;
   const activeFxKey = effect?.effectTier || effect?.tier;
@@ -349,24 +388,33 @@ export default function Screen() {
       <div className="stage">
         {!effect && (
           <div className="stage-idle">
-            {audioUnlocked ? '$ tail -f tips.log ...' : '👆 點一下畫面以啟用音效'}
+            {audioUnlocked
+              ? <><span className="live-dot">LIVE</span>直播中 · 等待第一位贊助者...</>
+              : '👆 點一下畫面以啟用音效'}
           </div>
         )}
-        {effect && (
-          <div className={`effect-hold ${preHoldActive ? 'pre-hold' : ''}`}>
-            <div className="effect-name">
-              <div className="headline">
-                <span className="n">{effect.name}</span>
-                <span className="verb"> 送出了 </span>
-                <span className="price">${effect.price.toLocaleString()}</span>
-                <span className="verb"> 的 </span>
-                <span className="noun">{TIER_NOUN[effect.effectTier || effect.tier] || '小蟲'}</span>
-                <span className="bang">！</span>
+        {effect && (() => {
+          const nameLen = [...(effect.name || '')].length;
+          const msgLen = [...(effect.message || '')].length;
+          // 依字數決定 headline / message 級距
+          const headSize = nameLen > 14 ? 'xs' : nameLen > 10 ? 'sm' : nameLen > 6 ? 'md' : 'lg';
+          const msgSize  = msgLen > 60 ? 'xs' : msgLen > 30 ? 'sm' : msgLen > 14 ? 'md' : 'lg';
+          return (
+            <div className={`effect-hold ${preHoldActive ? 'pre-hold' : ''}`}>
+              <div className="effect-name">
+                <div className={`headline head-${headSize}`}>
+                  <span className="n">{effect.name}</span>
+                  <span className="verb"> 送出了 </span>
+                  <span className="price">${effect.price.toLocaleString()}</span>
+                  <span className="verb"> 的 </span>
+                  <span className="noun">{TIER_NOUN[effect.effectTier || effect.tier] || '小蟲'}</span>
+                  <span className="bang">！</span>
+                </div>
+                {effect.message && <div className={`m msg-${msgSize}`}>{effect.message}</div>}
               </div>
-              {effect.message && <div className="m">{effect.message}</div>}
             </div>
-          </div>
-        )}
+          );
+        })()}
       </div>
 
       {/* Canvas 粒子層 */}
@@ -384,11 +432,12 @@ export default function Screen() {
       )}
 
       <div className="statusline">
-        <span>Total tips: <span className="total">{messages.length}</span></span>
-        <span>Amount raised: <span className="total">NT$ {total.toLocaleString()}</span></span>
+        <span className="live-dot">LIVE</span>
+        <span>已收 <span className="total">{messages.length}</span> 抖內</span>
+        <span>累計 <span className="total">${total.toLocaleString()}</span></span>
         <span>
-          {queueSize > 0 && <span style={{ color: 'var(--warn)' }}>queue: {queueSize} </span>}
-          {effect ? `▶ ${effect.name}` : 'idle'}
+          {queueSize > 0 && <span style={{ color: 'var(--warn)' }}>排隊 {queueSize} · </span>}
+          {effect ? `▶ ${effect.name}` : 'STANDBY'}
         </span>
       </div>
 
@@ -403,7 +452,7 @@ export default function Screen() {
       {historyOpen && (
         <div className="history-panel" onClick={e => e.stopPropagation()}>
           <div className="history-head">
-            <span># git log --oneline ({messages.length})</span>
+            <span>📜 抖內紀錄 ({messages.length})</span>
             <button className="history-close" onClick={() => setHistoryOpen(false)}>✕</button>
           </div>
           <div className="history-list">

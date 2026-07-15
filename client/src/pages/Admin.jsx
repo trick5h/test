@@ -230,7 +230,7 @@ export default function Admin() {
           placeholder="訊息（選填）"
           value={manualMsg}
           onChange={e => setManualMsg(e.target.value)}
-          maxLength={60}
+          maxLength={100}
           style={{ marginBottom: 8 }}
         />
         <div className="tier-row tier-row-wrap">
