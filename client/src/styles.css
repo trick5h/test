@@ -353,18 +353,14 @@ input, textarea { font-family: inherit; }
   overflow: hidden; position: relative; flex-shrink: 0;
 }
 .marquee-track {
-  position: absolute; white-space: nowrap; top: 50%; transform: translateY(-50%);
-  animation: scroll 40s linear infinite;
+  position: absolute; white-space: nowrap; top: 50%;
+  will-change: transform;
   font-size: 22px;
+  /* transform 由 JS 依 rAF 累加，避免內容變化時 CSS animation reset */
 }
 .marquee-track span { padding: 0 24px; color: var(--text); }
 .marquee-track span .tag { color: var(--accent); }
 .marquee-track span .who { color: var(--warn); }
-
-@keyframes scroll {
-  0% { transform: translate(100%, -50%); }
-  100% { transform: translate(-100%, -50%); }
-}
 
 .stage {
   flex: 1; position: relative;
@@ -379,17 +375,19 @@ input, textarea { font-family: inherit; }
   pointer-events: none;
   opacity: 0.85;
 }
-/* 特效播放中：黑色半透明蓋住影片，讓大字明顯 */
+/* 特效播放中：黑色半透明蓋住影片；淡入淡出時長 = --hold-ms（跟 effect-hold 對齊） */
 .stage-dim {
   position: absolute; inset: 0;
   background: rgba(6, 1, 15, 0.72);
   z-index: 1;
   pointer-events: none;
-  animation: dim-fade 0.4s ease-out;
+  animation: dim-hold var(--hold-ms, 6500ms) ease-in-out forwards;
 }
-@keyframes dim-fade {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+@keyframes dim-hold {
+  0%   { opacity: 0; }
+  4%   { opacity: 1; }
+  94%  { opacity: 1; }
+  100% { opacity: 0; }
 }
 /* 讓 effect-hold 疊在 dim 之上 */
 .effect-hold { z-index: 2; }
@@ -417,7 +415,7 @@ input, textarea { font-family: inherit; }
 .effect-hold {
   position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center;
-  animation: hold-fade 6.5s ease-in-out forwards;
+  animation: hold-fade var(--hold-ms, 6500ms) ease-in-out forwards;
   pointer-events: none;
 }
 @keyframes hold-fade {
@@ -628,6 +626,36 @@ input, textarea { font-family: inherit; }
   justify-content: space-between; flex-shrink: 0;
 }
 .statusline .total { color: var(--accent); }
+
+/* 連線狀態 pill（左下 statusline 內） */
+.conn-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-weight: 700; letter-spacing: 1px;
+  cursor: help;
+}
+.conn-pill .conn-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+}
+.conn-pill.conn-up .conn-dot {
+  background: #00ffb3;
+  box-shadow: 0 0 8px rgba(0,255,179,0.8);
+  animation: conn-blink 1s ease-in-out infinite;
+}
+.conn-pill.conn-connecting .conn-dot {
+  background: #d29922;
+  box-shadow: 0 0 8px rgba(210,153,34,0.85);
+  animation: conn-blink 0.7s ease-in-out infinite;
+}
+.conn-pill.conn-down .conn-dot {
+  background: #ff3860;
+  box-shadow: 0 0 10px rgba(255,56,96,0.9);
+  animation: conn-blink 0.4s ease-in-out infinite;
+}
+@keyframes conn-blink {
+  0%, 60% { opacity: 1; transform: scale(1); }
+  80%     { opacity: 0.35; transform: scale(0.85); }
+  100%    { opacity: 1; transform: scale(1); }
+}
 
 /* 歷史紀錄按鈕（大螢幕右下） */
 .history-toggle {

@@ -98,7 +98,7 @@ export default function Mobile() {
 
   return (
     <div className="m-wrap">
-      <div className="m-title">$ <b>./honor-tip.sh</b> --live</div>
+      <div className="m-title">$ <b>pip install money</b> --live</div>
 
       <div className={`form-region ${formLocked ? 'locked' : ''}`}>
         <div className="m-card">

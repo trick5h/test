@@ -100,7 +100,7 @@ export default function Admin() {
     });
     if (r.ok) {
       flash('ok', '✔ 已手動觸發');
-      setManualName(''); setManualMsg(''); setManualCustom('');
+      setManualMsg(''); setManualCustom('');
     } else {
       flash('err', '✗ 失敗');
     }
@@ -196,7 +196,7 @@ export default function Admin() {
             type="number"
             value={goalInput}
             onChange={e => setGoalInput(e.target.value)}
-            placeholder="10000"
+            placeholder=""
             style={{ flex: 1 }}
           />
           <button className="btn btn-primary" style={{ width: 'auto', padding: '10px 18px' }} onClick={saveGoal}>

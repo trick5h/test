@@ -47,12 +47,15 @@ export default function Screen() {
   const [audioUnlocked, setAudioUnlocked] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [queueSize, setQueueSize] = useState(0);
+  const [connState, setConnState] = useState(() => socket.connected ? 'up' : 'connecting'); // 'up' | 'connecting' | 'down'
   const queueRef = useRef([]);
   const playingRef = useRef(false);
   const canvasRef = useRef(null);
   const rafRef = useRef(0);
   const emojiParticlesRef = useRef([]);
   const perfScaleRef = useRef(1);   // 動態縮放粒子（0.5 ~ 1）
+  const marqueeTrackRef = useRef(null);
+  const marqueeStateRef = useRef({ x: 0, w: 0, last: 0, raf: 0 });
 
   // 首次進入 / 重整：拉回歷史 state
   useEffect(() => {
@@ -69,6 +72,43 @@ export default function Screen() {
       } catch {}
     })();
     return () => { cancelled = true; };
+  }, []);
+
+  // Marquee 自製 rAF 位移：新內容進來只影響 wrap 長度，動畫不會重置
+  useEffect(() => {
+    const track = marqueeTrackRef.current;
+    if (!track) return;
+    const SPEED = 90; // px/s
+    let running = true;
+
+    const measure = () => {
+      // 半份寬（因為內容複製兩份，wrap 長度 = 半份寬）
+      marqueeStateRef.current.w = track.scrollWidth / 2;
+    };
+    measure();
+
+    const step = (t) => {
+      if (!running) return;
+      const s = marqueeStateRef.current;
+      const dt = s.last ? (t - s.last) / 1000 : 0;
+      s.last = t;
+      s.x -= SPEED * dt;
+      // wrap 到下一份頭部
+      if (s.w > 0 && -s.x >= s.w) s.x += s.w;
+      track.style.transform = `translate3d(${s.x}px, -50%, 0)`;
+      s.raf = requestAnimationFrame(step);
+    };
+    marqueeStateRef.current.last = 0;
+    marqueeStateRef.current.raf = requestAnimationFrame(step);
+
+    // messages 變動 → 重新量寬（wrap 距離改變）
+    const ro = new ResizeObserver(measure);
+    ro.observe(track);
+    return () => {
+      running = false;
+      cancelAnimationFrame(marqueeStateRef.current.raf);
+      ro.disconnect();
+    };
   }, []);
 
   // Canvas 尺寸同步（DPR-aware）
@@ -109,14 +149,40 @@ export default function Screen() {
       setQueueSize(0);
     };
     const onGoal = ({ goal }) => setGoal(goal || 0);
+    const onConnect    = () => setConnState('up');
+    const onDisconnect = () => setConnState('down');
+    const onReconnect  = () => setConnState('connecting');
     socket.on('tip:broadcast', onTip);
     socket.on('admin:reset', onReset);
     socket.on('admin:goal', onGoal);
+    socket.on('connect', onConnect);
+    socket.on('disconnect', onDisconnect);
+    socket.io.on('reconnect_attempt', onReconnect);
     return () => {
       socket.off('tip:broadcast', onTip);
       socket.off('admin:reset', onReset);
       socket.off('admin:goal', onGoal);
+      socket.off('connect', onConnect);
+      socket.off('disconnect', onDisconnect);
+      socket.io.off('reconnect_attempt', onReconnect);
     };
+  }, []);
+
+  // Keep-alive：喚醒後端 + 每 10 分鐘 ping 一次防止 Render 免費層 sleep
+  useEffect(() => {
+    let cancelled = false;
+    const ping = async () => {
+      try {
+        const r = await fetch(apiUrl('/api/health'));
+        if (cancelled) return;
+        setConnState(prev => (r.ok ? (socket.connected ? 'up' : 'connecting') : 'down'));
+      } catch {
+        if (!cancelled) setConnState('down');
+      }
+    };
+    ping();
+    const iv = setInterval(ping, 10 * 60 * 1000); // 10 min
+    return () => { cancelled = true; clearInterval(iv); };
   }, []);
 
   const drain = () => {
@@ -379,7 +445,7 @@ export default function Screen() {
         </div>
       )}
       <div className="marquee">
-        <div className="marquee-track">
+        <div className="marquee-track" ref={marqueeTrackRef}>
           {marqueeText}
           {messages.length > 0 && marqueeText}
         </div>
@@ -396,8 +462,14 @@ export default function Screen() {
           playsInline
           onError={(e) => { e.currentTarget.style.display = 'none'; }}
         />
-        {/* 特效播放時，用黑幕蓋住影片讓文字明顯 */}
-        {effect && <div className="stage-dim" />}
+        {/* 特效播放時，用黑幕蓋住影片讓文字明顯（跟 effect-hold 同時長淡入淡出） */}
+        {effect && (
+          <div
+            key={'dim_' + effect.id}
+            className="stage-dim"
+            style={{ '--hold-ms': (TIER_FX[effect.effectTier || effect.tier]?.hold || DEFAULT_HOLD) + 'ms' }}
+          />
+        )}
 
         {!effect && (
           <div className="stage-idle-wrap">
@@ -412,8 +484,13 @@ export default function Screen() {
           // 依字數決定 headline / message 級距
           const headSize = nameLen > 14 ? 'xs' : nameLen > 10 ? 'sm' : nameLen > 6 ? 'md' : 'lg';
           const msgSize  = msgLen > 60 ? 'xs' : msgLen > 30 ? 'sm' : msgLen > 14 ? 'md' : 'lg';
+          const holdMs = TIER_FX[effect.effectTier || effect.tier]?.hold || DEFAULT_HOLD;
           return (
-            <div className={`effect-hold ${preHoldActive ? 'pre-hold' : ''}`}>
+            <div
+              key={effect.id}
+              className={`effect-hold ${preHoldActive ? 'pre-hold' : ''}`}
+              style={{ '--hold-ms': holdMs + 'ms' }}
+            >
               <div className="effect-name">
                 <div className={`headline head-${headSize}`}>
                   <span className="n">{effect.name}</span>
@@ -445,7 +522,13 @@ export default function Screen() {
       </div>
 
       <div className="statusline">
-        <span className="live-dot">LIVE</span>
+        <span
+          className={`conn-pill conn-${connState}`}
+          title={connState === 'up' ? '後端連線正常' : connState === 'connecting' ? '重新連線中…' : '⚠️ 後端斷線'}
+        >
+          <span className="conn-dot" />
+          {connState === 'up' ? 'LIVE' : connState === 'connecting' ? 'CONNECTING' : 'OFFLINE'}
+        </span>
         <span>已收 <span className="total">{messages.length}</span> 抖內</span>
         <span>累計 <span className="total">${total.toLocaleString()}</span></span>
         <span>
